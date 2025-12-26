@@ -1,9 +1,14 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour {
     Rigidbody2D rb;
     Animator anim;
     SpriteRenderer sr;
+
+    [SerializeField] private Transform attackPoint;
+    private float rangeAttackPoint = 0.2f;
+    [SerializeField] private LayerMask enemyLayer;
 
     [SerializeField] float moveSpeed = 5f;
     [SerializeField] float jumpForce = 5f;
@@ -22,8 +27,12 @@ public class PlayerController : MonoBehaviour {
         playerInput = Input.GetAxisRaw("Horizontal");
 
         // Flip
-        if (playerInput < 0) sr.flipX = true;
-        else if (playerInput > 0) sr.flipX = false;
+        if (playerInput < 0) {
+            transform.localScale = new Vector3(-1, 1, 1);
+        } else if (playerInput > 0) {
+            transform.localScale = new Vector3(1, 1, 1);
+
+        }
 
         anim.SetBool("isRunning", Mathf.Abs(playerInput) > 0.01f);
 
@@ -47,9 +56,24 @@ public class PlayerController : MonoBehaviour {
         rb.velocity = new Vector2(playerInput * moveSpeed, rb.velocity.y);
     }
 
+    void Attack() {
+        int damage = Random.Range(20, 26);
+        Collider2D[] enemies = Physics2D.OverlapCircleAll(attackPoint.position, rangeAttackPoint, enemyLayer);
+        foreach (Collider2D target in enemies) {
+            Health health = target.GetComponent<Health>();
+            if (health != null) {
+                health.TakeDamage(damage);
+            }
+        }
+    }
     void EndAttack() {
         isAttacking = false;
         anim.SetBool("isAttack", isAttacking);
+    }
+
+    void OnDrawGizmosSelected() {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(attackPoint.position, rangeAttackPoint);
     }
 
     void OnCollisionEnter2D(Collision2D collision) {
